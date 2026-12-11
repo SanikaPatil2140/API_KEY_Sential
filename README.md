@@ -1,447 +1,334 @@
-# 🛡️ API Key Sentinel – Smart API Key Expiration & Notification Management System
+<div align="center">
 
-[![Java](https://img.shields.io/badge/Java-21-orange.svg)](https://www.oracle.com/java/)
-[![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.3.5-brightgreen.svg)](https://spring.io/projects/spring-boot)
-[![Security](https://img.shields.io/badge/Spring%20Security-6-blue.svg)](https://spring.io/projects/spring-security)
-[![Database](https://img.shields.io/badge/MySQL-8.0-blue.svg)](https://www.mysql.com/)
-[![Flyway](https://img.shields.io/badge/Flyway-Migrations-red.svg)](https://flywaydb.org/)
-[![Bootstrap](https://img.shields.io/badge/Bootstrap-5.3-purple.svg)](https://getbootstrap.com/)
-[![License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+# API Key Sentinel
 
----
+**Smart API Key Expiration Monitoring & Management System**
 
-## 1. Problem Statement
+*Never let an API key expire unexpectedly.*
 
-Modern software applications rely heavily on external cloud APIs, such as payment processors (Stripe, Razorpay), artificial intelligence services (OpenAI, Anthropic), mapping engines (Google Maps), and authentication providers (GitHub, Auth0). Each API key is subject to expiration schedules, subscription renewals, or periodic security rotations.
+A centralized web application for managing API keys, monitoring expiration dates, tracking renewals, and automating reminder notifications.
 
-Managing these deadlines manually using spreadsheets or calendar reminders often results in forgotten renewals. When an API key expires unexpectedly in production, critical business workflows halt instantly, causing service downtime, revenue loss, and user dissatisfaction.
+<br/>
 
-**API Key Sentinel** is an enterprise-grade, centralized web application built to eliminate unexpected key expirations. It provides continuous background expiration monitoring, dynamic status classification, zero-duplicate email alerts, full lifecycle renewal auditing, and multi-tenant organization collaboration.
+![Java](https://img.shields.io/badge/Java-21-orange?logo=openjdk&logoColor=white)
+![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.3.5-6DB33F?logo=springboot&logoColor=white)
+![Maven](https://img.shields.io/badge/Maven-Build-C71A36?logo=apachemaven&logoColor=white)
+![MySQL](https://img.shields.io/badge/MySQL-8-4479A1?logo=mysql&logoColor=white)
+![License](https://img.shields.io/badge/License-Not%20Specified-lightgrey)
 
----
-
-## 2. System Architecture
-
-API Key Sentinel follows a **Clean Layered Architecture** separating presentation, business orchestration, and persistence:
-
-```
-┌────────────────────────────────────────────────────────┐
-│     Client Web UI (HTML5 + CSS3 + Bootstrap 5 + JS)    │
-└──────────────────────────┬─────────────────────────────┘
-                           │ HTTP REST (JSON) + CSRF Header
-┌──────────────────────────▼─────────────────────────────┐
-│ Controller Layer (REST Endpoints, Jakarta Validations) │
-├────────────────────────────────────────────────────────┤
-│ Service Layer (Business Workflows, Renewal Lifecycle)  │
-├────────────────────────────────────────────────────────┤
-│ Security Layer (Spring Security, Session, BCrypt)      │
-├────────────────────────────────────────────────────────┤
-│ Expiration Engine & Scheduler (Cron 9:00 AM IST)       │
-├────────────────────────────────────────────────────────┤
-│ Repository Layer (Spring Data JPA / Hibernate 6)       │
-├────────────────────────────────────────────────────────┤
-│ Database Layer (MySQL 8 + Flyway Schema Migrations)    │
-└────────────────────────────────────────────────────────┘
-```
+</div>
 
 ---
 
-## 3. Database Design & Entity Relationship Diagram
+## Table of Contents
 
-The database uses relational normalization and is automatically created and maintained via Flyway migration scripts located in `src/main/resources/db/migration/`.
+- [Overview](#overview)
+- [Problem Statement](#problem-statement)
+- [Key Features](#key-features)
+- [Tech Stack](#tech-stack)
+- [Application Architecture](#application-architecture)
+- [Project Structure](#project-structure)
+- [Installation & Setup](#installation--setup)
+- [Run the Application](#run-the-application)
+- [Run Tests](#run-tests)
+- [API Testing](#api-testing)
+- [Docker](#docker)
+- [Security Notes](#security-notes)
+- [Future Enhancements](#future-enhancements)
+- [Developer](#developer)
 
-```mermaid
-erDiagram
-    USERS ||--o{ ORGANIZATIONS : "creates"
-    USERS ||--o{ ORGANIZATION_MEMBERS : "belongs to"
-    ORGANIZATIONS ||--o{ ORGANIZATION_MEMBERS : "contains"
-    USERS ||--o{ API_KEYS : "owns"
-    ORGANIZATIONS ||--o{ API_KEYS : "manages"
-    USERS ||--|| NOTIFICATION_PREFERENCES : "has"
-    API_KEYS ||--o{ NOTIFICATION_HISTORY : "triggers"
-    API_KEYS ||--o{ RENEWAL_HISTORY : "has"
-    USERS ||--o{ RENEWAL_HISTORY : "renews"
+## Overview
 
-    USERS {
-        bigint id PK
-        varchar username UK
-        varchar email UK
-        varchar password
-        varchar full_name
-        varchar role
-        timestamp created_at
-        timestamp updated_at
-    }
+**API Key Sentinel** is a Java-based web application built with Spring Boot that helps developers and organizations keep track of their API credentials from a single, centralized location.
 
-    ORGANIZATIONS {
-        bigint id PK
-        varchar name
-        varchar description
-        bigint created_by FK
-        timestamp created_at
-        timestamp updated_at
-    }
+The application provides API key management, expiration monitoring, renewal tracking, scheduled checks, email notification support, and organization-level management. Its objective is to reduce manual tracking overhead and help teams avoid interruptions caused by expired API credentials.
 
-    ORGANIZATION_MEMBERS {
-        bigint id PK
-        bigint organization_id FK
-        bigint user_id FK
-        varchar role
-        varchar status
-        timestamp created_at
-        timestamp updated_at
-    }
+## Problem Statement
 
-    API_KEYS {
-        bigint id PK
-        bigint user_id FK
-        bigint organization_id FK
-        varchar api_name
-        varchar provider_name
-        varchar masked_key
-        varchar environment
-        date creation_date
-        date expiration_date
-        text description
-        varchar status
-        timestamp created_at
-        timestamp updated_at
-    }
+Applications frequently depend on multiple API keys and external service credentials. When these credentials are tracked manually, it is easy to overlook an expiration date or lose track of a renewal.
 
-    NOTIFICATION_PREFERENCES {
-        bigint id PK
-        bigint user_id FK,UK
-        boolean notify_30_days
-        boolean notify_15_days
-        boolean notify_7_days
-        boolean notify_3_days
-        boolean notify_1_day
-        boolean notify_on_expiry
-        boolean email_channel
-        timestamp updated_at
-    }
+API Key Sentinel addresses this challenge by consolidating key information, expiration status, renewal records, and reminders into one cohesive application.
 
-    NOTIFICATION_HISTORY {
-        bigint id PK
-        bigint api_key_id FK
-        varchar recipient_email
-        varchar notification_type
-        date target_expiration_date
-        varchar status
-        text error_message
-        timestamp sent_at
-    }
+## Key Features
 
-    RENEWAL_HISTORY {
-        bigint id PK
-        bigint api_key_id FK
-        date previous_expiration_date
-        date new_expiration_date
-        bigint renewed_by_user_id FK
-        timestamp renewal_date
-        varchar notes
-    }
-```
+| Feature | Description |
+|---|---|
+| API Key Management | Create, view, update, and manage API key records. |
+| Expiration Monitoring | Identify keys that are approaching expiration or have already expired. |
+| Email Notifications | Send reminder emails using configurable SMTP settings. |
+| Scheduled Checks | Run automatic expiration checks using a configurable scheduler. |
+| Renewal Tracking | Record key renewals and review renewal history. |
+| Dashboard | View summary information across API keys. |
+| Authentication | Register, log in, and access protected application features. |
+| Organization Management | Manage organizations and their members. |
+| Key Masking | Mask sensitive key values in application responses. |
+| Notification Preferences | Manage notification preferences and review notification history. |
 
-### Idempotency Guarantee
-The table `notification_history` includes a unique constraint:
-```sql
-CONSTRAINT uk_notification_cycle UNIQUE (api_key_id, recipient_email, notification_type, target_expiration_date)
-```
-This guarantees that reminders for a given milestone (e.g. 7 days before) are sent **exactly once** per expiration cycle. When an API key is renewed to a new target date, the next cycle begins automatically without collisions.
-
----
-
-## 4. Technology Stack
+## Tech Stack
 
 ### Backend
-- **Java 21**: Modern LTS release utilizing modern language features.
-- **Spring Boot 3.3.5**: Core framework providing dependency injection and embedded Tomcat.
-- **Spring Security 6**: Session-based authentication, BCrypt password hashing, and CSRF protection.
-- **Spring Data JPA & Hibernate 6**: Object-Relational Mapping (ORM) and dynamic repository queries.
-- **Flyway**: Production database schema version control and migration.
-- **Spring Boot Starter Mail**: JavaMailSender dispatching HTML-formatted expiration notices.
-- **Spring Task Scheduling**: Background daily cron triggers at 9:00 AM (Asia/Kolkata).
+
+- **Java 21** — Core programming language
+- **Spring Boot 3.3.5** — Application framework
+- **Spring MVC** — Web and REST endpoints
+- **Spring Security** — Authentication and authorization
+- **Spring Data JPA & Hibernate** — Data persistence
+- **Jakarta Validation** — Request validation
+- **Spring Boot Mail** — Email notification support
+
+### Database & Tools
+
+- **MySQL 8** — Primary database configuration
+- **H2 Database** — Standalone local development profile
+- **Flyway** — Database schema migrations
+- **Maven** — Build and dependency management
+- **Docker & Docker Compose** — Container configuration
+- **Postman** — API testing
 
 ### Frontend
-- **HTML5 & CSS3**: Responsive developer dark theme.
-- **Bootstrap 5.3**: Modern UI components, responsive grids, progress bars, and modals.
-- **Vanilla JavaScript (ES6+)**: Fetch API communication with CSRF token handling. Single-origin deployment served directly from `src/main/resources/static/`.
 
-### Testing & Database
-- **MySQL 8.0**: Relational database engine.
-- **H2 In-Memory Database**: For fast, isolated unit and integration testing.
-- **JUnit 5 & Mockito**: Unit test suite and MockMvc integration tests.
+- **HTML5**
+- **CSS3**
+- **JavaScript**
 
----
+## Application Architecture
 
-## 5. Core Modules & Key Features
+The application is organized into layers that separate request handling, business logic, data access, and security responsibilities.
 
-### Module 1: Authentication & User Management
-- Developer registration and session-based authentication.
-- Password hashing via BCrypt (10-round adaptive salt).
-- Role-based authorization (`ROLE_USER`, `ROLE_ORG_ADMIN`).
-- Auto-provisioning of default notification preferences upon registration.
-
-### Module 2: API Key Management
-- Add, view, edit, and delete API key metadata.
-- **Zero-Secret Storage**: Raw API secrets are intercepted at the boundary and converted into masked labels (e.g., `sk-proj-••••••••3A9F`). Secrets are never logged or stored in plain text.
-- Live client-side masking preview as the user types.
-- Search by keyword across name, provider, and description.
-- Multi-criteria filtering by deployment environment (`DEVELOPMENT`, `TESTING`, `STAGING`, `PRODUCTION`) and status.
-
-### Module 3: Expiration Tracking Engine
-- Evaluates remaining days dynamically using `java.time.temporal.ChronoUnit.DAYS.between(LocalDate.now(), expirationDate)`.
-- **Status Classification Rules**:
-  - $> 30\text{ days}$: `ACTIVE` (Green badge)
-  - $8\text{–}30\text{ days}$: `EXPIRING_SOON` (Cyan badge)
-  - $4\text{–}7\text{ days}$: `WARNING` (Amber badge)
-  - $1\text{–}3\text{ days}$: `CRITICAL` (Red badge)
-  - $\le 0\text{ days}$: `EXPIRED` (Gray badge)
-
-### Module 4: Automated Email Notification System
-- Background scheduler triggers every morning at 9:00 AM (`Asia/Kolkata`).
-- Automated milestone reminders: **30 days**, **15 days**, **7 days**, **3 days**, **1 day**, and **on the expiration date**.
-- User-customizable notification preference toggles.
-- Zero-duplicate idempotency check against `notification_history`.
-- Responsive HTML emails with urgency badges and renewal action links.
-
-### Module 5: Centralized Analytics Dashboard
-- 5 KPI summary cards: Total Keys, Active, Expiring Soon, Critical Alert, Expired.
-- Dynamic urgency alert banner displayed when critical keys are detected.
-- Upcoming expirations list sorted chronologically by remaining days.
-- Visual provider distribution progress bars (OpenAI, Stripe, AWS, Google, GitHub).
-- Recent automated alert audit feed.
-
-### Module 6: API Key Renewal & Lifecycle History
-- Interactive Renewal Modal suggesting an automatic 1-year extension.
-- Optional key rotation support (update masked token identifier upon renewal).
-- Automatic status recalculation (transitioning `CRITICAL`/`EXPIRED` keys back to `ACTIVE`).
-- Full audit logging in `renewal_history` (previous date, new date, user, timestamp, notes).
-- Automatic reset of the notification cycle for future milestones.
-
-### Module 7: Organization Management & Multi-Tenancy
-- Create organizations and collaborate with team members.
-- Invite members by email or username.
-- Granular permissions (`ADMIN` vs `MEMBER`).
-- Organization-wide expiration monitoring and assigned key tracking.
-- Multi-tenant data isolation: members cannot view or manage other organizations' keys.
-
----
-
-## 6. Project Directory Structure
-
-```
-e:\Key_Expire_Project
-│   pom.xml                                  # Maven dependencies & plugins
-│   Dockerfile                               # Multi-stage Docker container build
-│   docker-compose.yml                       # Multi-container orchestration (App + MySQL 8)
-│   api_key_sentinel_postman_collection.json # Postman API collection
-│   README.md                                # Project documentation
-│
-├───src/main/java/com/sentinel
-│   │   ApiKeySentinelApplication.java       # Main entry point (@EnableScheduling)
-│   ├───config                               # Security, Mail, MVC configuration
-│   ├───controller                           # REST Controllers (Auth, Keys, Dashboard, Orgs)
-│   ├───dto                                  # Request and Response DTOs
-│   ├───entity                               # JPA Entities & Enums
-│   ├───exception                            # Global Exception Handler & custom exceptions
-│   ├───repository                           # Spring Data JPA Repositories
-│   ├───scheduler                            # Daily 9:00 AM cron expiration task
-│   ├───service                              # Business logic, Expiration & Reminder engines
-│   └───util                                 # KeyMaskingUtil (Zero-secret protection)
-│
-├───src/main/resources
-│   │   application.properties               # Default & local configuration
-│   │   application-prod.properties          # Production deployment profile
-│   ├───db/migration
-│   │       V1__create_initial_schema.sql    # Flyway database schema definition
-│   └───static                               # Complete Frontend Web Application
-│       ├───css/styles.css                   # Custom dark-theme styling
-│       ├───js                               # Fetch API scripts (auth, keys, dashboard, orgs)
-│       ├───index.html                       # Landing & session redirect router
-│       ├───login.html                       # Login page
-│       ├───register.html                    # Registration page
-│       ├───dashboard.html                   # Analytics dashboard
-│       ├───keys.html                        # API keys inventory & table view
-│       ├───add-key.html                     # Add API key form with live masking
-│       ├───edit-key.html                    # Edit API key metadata
-│       ├───key-details.html                 # Key details & countdown timer
-│       ├───renewal-history.html             # Audit trail of renewals
-│       ├───notifications.html               # Notification audit logs
-│       ├───preferences.html                 # Reminder milestone preferences
-│       ├───organizations.html               # Team management & org dashboard
-│       └───profile.html                     # User profile page
-│
-└───src/test/java/com/sentinel               # 13 Automated Test Suites (Unit & Integration)
+```text
+                 User / Browser
+                        |
+                        v
+               HTML, CSS, JavaScript
+                        |
+                        v
+                Controller Layer
+                        |
+                        v
+                  Service Layer
+                   /          \
+                  v            v
+          Repository         Scheduler
+                  |
+                  v
+              Database
+           (MySQL / H2)
 ```
 
----
+**Main application layers**
 
-## 7. Setup & Installation Guide
+- **Controller** — Handles incoming HTTP requests and responses.
+- **Service** — Contains application business logic.
+- **Repository** — Performs database operations through Spring Data JPA.
+- **Entity** — Defines persistent application models.
+- **DTO** — Structures request and response data.
+- **Security** — Contains authentication and user-details components.
+- **Scheduler** — Runs periodic API key expiration checks.
+
+## Project Structure
+
+```text
+Key_Expire_Project/
+│
+├── .mvn/
+│   └── wrapper/                  # Maven Wrapper files
+│
+├── src/
+│   ├── main/
+│   │   ├── java/com/sentinel/
+│   │   │   ├── config/           # Application configuration
+│   │   │   ├── controller/       # REST controllers
+│   │   │   ├── dto/              # Request and response objects
+│   │   │   ├── entity/           # JPA entities and enums
+│   │   │   ├── exception/        # Custom exception handling
+│   │   │   ├── repository/       # Data access layer
+│   │   │   ├── scheduler/        # Scheduled expiration checks
+│   │   │   ├── security/         # Security and user details
+│   │   │   ├── service/          # Business logic
+│   │   │   └── util/             # Utility classes
+│   │   │
+│   │   └── resources/
+│   │       ├── db/migration/     # Flyway SQL migrations
+│   │       ├── static/           # HTML, CSS and JavaScript
+│   │       ├── application.properties
+│   │       ├── application-local.properties
+│   │       └── application-prod.properties
+│   │
+│   └── test/                     # Unit and integration tests
+│
+├── Dockerfile
+├── docker-compose.yml
+├── pom.xml
+├── mvnw.cmd
+├── run-local.bat
+├── run-local.ps1
+└── api_key_sentinel_postman_collection.json
+```
+
+## Installation & Setup
 
 ### Prerequisites
-- **Java Development Kit (JDK) 21** or later installed.
-- **Maven 3.9+** (or use the included Maven wrapper).
-- **MySQL 8.0** server installed and running.
 
----
+Ensure the following are installed:
 
-### Step 1: Create the MySQL Database
-Log in to MySQL Workbench, phpMyAdmin, or your MySQL CLI:
-```sql
-CREATE DATABASE IF NOT EXISTS api_key_sentinel_db CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+- [Java JDK 21](https://www.oracle.com/java/technologies/downloads/) or a compatible JDK 21 distribution
+- [Git](https://git-scm.com/)
+- MySQL 8 if the default database configuration is used
+- Docker Desktop (optional, for container-based setup)
+
+> **Note:** The project includes the Maven Wrapper (`mvnw.cmd`), so Maven does not need to be installed separately.
+
+### 1. Clone the Repository
+
+```bash
+git clone https://github.com/SanikaPatil2140/API_KEY_Sential.git
 ```
 
----
+### 2. Open the Project Folder
 
-### Step 2: Configure Environment Variables
-Set database and SMTP credentials in your environment (or edit [application.properties](file:///e:/Key_Expire_Project/src/main/resources/application.properties)):
+```bash
+cd API_KEY_Sential
+```
 
-#### On Windows (PowerShell):
+### 3. Configure the Application
+
+Review the following configuration files:
+
+- `src/main/resources/application.properties`
+- `src/main/resources/application-local.properties`
+- `src/main/resources/application-prod.properties`
+
+**For the MySQL profile:**
+
+1. Install and start MySQL 8.
+2. Create the database `api_key_sentinel_db` (or allow the configured connection URL to create it).
+3. Set the database connection environment variables.
+4. Configure SMTP environment variables to enable real email notifications.
+
+Example PowerShell environment variables:
+
 ```powershell
 $env:DB_URL="jdbc:mysql://localhost:3306/api_key_sentinel_db?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Kolkata"
-$env:DB_USERNAME="root"
+$env:DB_USERNAME="your_mysql_username"
 $env:DB_PASSWORD="your_mysql_password"
 
-# Optional: SMTP Email Alerts Configuration (e.g. Gmail)
 $env:SMTP_HOST="smtp.gmail.com"
 $env:SMTP_PORT="587"
-$env:SMTP_USERNAME="your-email@gmail.com"
-$env:SMTP_PASSWORD="your-google-app-password"
+$env:SMTP_USERNAME="your_email"
+$env:SMTP_PASSWORD="your_email_app_password"
 ```
 
-#### On Linux / macOS:
+> **Important:** Use your own values, and never commit credentials to version control.
+
+## Run the Application
+
+### Option A: Local H2 Profile (Quick Start)
+
+The `local` profile uses a file-based H2 database and is configured for local development. It also uses local/mock mail settings rather than a real SMTP account.
+
+On Windows PowerShell:
+
+```powershell
+.\mvnw.cmd spring-boot:run "-Dspring-boot.run.profiles=local"
+```
+
+Alternatively, use the included Windows startup script:
+
+```powershell
+.\run-local.bat
+```
+
+### Option B: MySQL Configuration
+
+After starting MySQL and setting the required environment variables, run:
+
+```powershell
+.\mvnw.cmd spring-boot:run
+```
+
+### Open the Application
+
+When the application starts successfully, visit:
+
+**http://localhost:8080**
+
+The configured local H2 console is available at:
+
+**http://localhost:8080/h2-console**
+
+> **Warning:** The H2 console is intended for local development only. Do not expose it publicly.
+
+## Run Tests
+
+Run the project's automated tests with:
+
+```powershell
+.\mvnw.cmd test
+```
+
+The repository includes unit and integration tests for application services, authentication and security, notification behavior, and scheduled expiration checks.
+
+## API Testing
+
+A Postman collection is included in the project:
+
+`api_key_sentinel_postman_collection.json`
+
+1. Open Postman.
+2. Select **Import**.
+3. Choose the JSON collection file from the cloned project.
+4. Start the application.
+5. Send requests to the configured local server.
+
+## Docker
+
+The repository includes a `Dockerfile` and `docker-compose.yml`.
+
+Build and start the configured services:
+
 ```bash
-export DB_URL="jdbc:mysql://localhost:3306/api_key_sentinel_db?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Kolkata"
-export DB_USERNAME="root"
-export DB_PASSWORD="your_mysql_password"
+docker compose up --build
 ```
 
----
+Stop the services:
 
-### Step 3: Build & Run the Application
-
-#### Option A: Running with Maven
 ```bash
-mvn clean spring-boot:run
+docker compose down
 ```
 
-#### Option B: Running in IntelliJ IDEA
-1. Open IntelliJ IDEA $\rightarrow$ **File** $\rightarrow$ **Open** $\rightarrow$ Select `e:\Key_Expire_Project`.
-2. Wait for Maven dependencies to import.
-3. Locate `src/main/java/com/sentinel/ApiKeySentinelApplication.java`.
-4. Click **Run**. Flyway will execute migrations and initialize all tables.
+> **Security:** Before using Docker Compose beyond a disposable local setup, review the MySQL credentials in `docker-compose.yml`. Replace hard-coded development credentials with secure environment variables or secrets, and do not deploy the supplied development credentials.
+
+## Security Notes
+
+- Never commit real passwords, SMTP credentials, API keys, tokens, or other secrets.
+- Keep local database files and generated data out of version control.
+- Use environment variables or a secrets manager for sensitive configuration.
+- Use HTTPS and appropriate secure-cookie settings in a production deployment.
+- Do not expose development tools such as the H2 console publicly.
+- Review the Docker configuration and replace development credentials before deployment.
+
+## Future Enhancements
+
+Potential future improvements include:
+
+- Integration with cloud secret-management platforms.
+- Additional notification channels such as SMS or Slack.
+- Advanced API key usage analytics and reporting.
+- More detailed audit logs and activity tracking.
+- Expanded monitoring and security insights.
+
+## Developer
+
+**Sanika Patil**
+
+**GitHub:** [@SanikaPatil2140](https://github.com/SanikaPatil2140)
 
 ---
 
-### Step 4: Access the Web Application
-Open your browser and navigate to:
-```
-http://localhost:8080
-```
-- Click **Register here** to create your first account.
-- Add an API key and explore the dashboard!
+<div align="center">
 
----
+### Thank you for visiting API Key Sentinel
 
-### Step 5: Running with Docker & Docker Compose
-To run the entire application stack including MySQL in isolated Docker containers:
-```bash
-docker-compose up -d --build
-```
-Access the application at `http://localhost:8080`.
+*Monitor smarter. Renew on time. Keep your integrations running.*
 
----
-
-## 8. REST API Endpoints Reference
-
-| HTTP Method | Endpoint | Description | Role / Auth |
-|---|---|---|---|
-| **POST** | `/api/auth/register` | Register a new user | Public |
-| **POST** | `/api/auth/login` | Authenticate user and issue session | Public |
-| **GET** | `/api/auth/me` | Get authenticated user profile | Authenticated |
-| **GET** | `/api/auth/csrf` | Fetch CSRF token for Fetch client | Public |
-| **POST** | `/api/auth/logout` | Invalidate session | Authenticated |
-| **GET** | `/api/dashboard` | Dashboard metrics & provider analytics | Authenticated |
-| **POST** | `/api/keys` | Add a new API key | Authenticated |
-| **GET** | `/api/keys` | List keys (supports `query`, `environment`, `status`, `sortBy`, `sortDir`) | Authenticated |
-| **GET** | `/api/keys/{id}` | Get key details | Owner / Org Member |
-| **PUT** | `/api/keys/{id}` | Update key metadata | Owner / Org Member |
-| **DELETE** | `/api/keys/{id}` | Permanently delete key | Owner / Org Member |
-| **GET** | `/api/keys/expiring` | Query keys expiring within $N$ days | Authenticated |
-| **GET** | `/api/keys/expired` | Query expired keys | Authenticated |
-| **POST** | `/api/keys/{id}/renew` | Renew API key & reset reminder cycle | Owner / Org Member |
-| **GET** | `/api/keys/{id}/renewals`| Get renewal history for a key | Owner / Org Member |
-| **GET** | `/api/keys/renewals/all`| Get all renewals for current user | Authenticated |
-| **POST** | `/api/scheduler/run-check`| Trigger manual expiration & reminder scan | Authenticated |
-| **GET** | `/api/scheduler/status` | View scheduler cron & execution status | Authenticated |
-| **GET** | `/api/notifications` | View notification audit history | Authenticated |
-| **GET** | `/api/notifications/preferences` | Get reminder preferences | Authenticated |
-| **PUT** | `/api/notifications/preferences` | Update reminder preferences | Authenticated |
-| **POST** | `/api/notifications/test-email` | Send diagnostic test alert | Authenticated |
-| **POST** | `/api/organizations` | Create an organization | Authenticated |
-| **GET** | `/api/organizations` | List user's organizations | Authenticated |
-| **GET** | `/api/organizations/{id}/dashboard`| Organization-wide metrics & keys | Org Member |
-| **POST** | `/api/organizations/{id}/members` | Add member by email/username | Org Admin |
-| **DELETE** | `/api/organizations/{id}/members/{userId}`| Remove member from organization | Org Admin |
-| **GET** | `/api/organizations/{id}/keys` | List organization API keys | Org Member |
-
----
-
-## 9. Automated Testing Suite
-
-The application includes **13 comprehensive test suites** covering unit logic, expiration scenarios, scheduler invocation, and MockMvc integration tests backed by an in-memory H2 database:
-
-To execute all tests:
-```bash
-mvn clean test
-```
-
-### Key Test Suites:
-- `AuthControllerIntegrationTest`: Tests registration, validation error mapping, and session establishment.
-- `ApiKeySecurityIntegrationTest`: Tests endpoint authorization, input constraints, and cross-user IDOR access rejection.
-- `NotificationIdempotencyIntegrationTest`: Tests database duplicate prevention across multiple scheduler runs.
-- `ExpirationEngineServiceTest`: Tests all 5 threshold boundaries ($>30, 8\text{–}30, 4\text{–}7, 1\text{–}3, \le 0$ days).
-- `ApiKeyRenewalServiceTest`: Tests expiration date extension, secret rotation, and status reset.
-- `OrganizationServiceTest`: Tests role elevation, member invitation, and creator protection.
-
----
-
-## 10. Postman Testing Guide
-
-A complete, pre-configured Postman Collection is provided in the project root:
-- File: [api_key_sentinel_postman_collection.json](file:///e:/Key_Expire_Project/api_key_sentinel_postman_collection.json)
-
-### To import and use:
-1. Open Postman $\rightarrow$ Click **Import** $\rightarrow$ Select `api_key_sentinel_postman_collection.json`.
-2. The collection includes all 7 modules organized with request bodies and URL parameters.
-3. Execute **Login User** first; Postman will store the session cookie automatically for all subsequent requests.
-
----
-
-## 11. Final Checklist & Demonstration
-
-| Requirement | Implementation Status |
-|---|---|
-| User Registration & Login | Verified with BCrypt and session cookies |
-| API Key CRUD & Search/Filter | Verified with multi-parameter JPQL filtering |
-| Zero-Secret Masking Protection | Verified via `KeyMaskingUtil` |
-| Expiration Tracking Engine | Verified via `ChronoUnit` with 5 status badges |
-| Automated Email Reminders | Verified via `JavaMailSender` & 6 milestone intervals |
-| Idempotency Protection | Verified via `uk_notification_cycle` constraint |
-| Real-Time Dashboard UI | Verified with 5 KPI cards & provider distribution |
-| Key Renewal & Audit Trail | Verified via `renewal_history` with cycle reset |
-| Organization Multi-Tenancy | Verified with `ADMIN`/`MEMBER` permissions |
-| 11 Responsive Web Pages | Verified HTML5, CSS3, JavaScript, & Bootstrap 5 |
-| 13 Automated Test Suites | Verified with JUnit 5, Mockito, & H2 test profile |
-| Container Deployment | Verified via `Dockerfile` and `docker-compose.yml` |
-
----
-
-## 12. License
-This project is licensed under the MIT License – suitable for academic evaluation, final-year capstone submissions, and production software portfolios.
-
-#   o k - d o n e  
- #   A P I _ K E Y _ S e n t i a l  
- 
+</div>
