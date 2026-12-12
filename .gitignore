@@ -1,0 +1,38 @@
+target/
+.maven_bin/
+!.mvn/wrapper/maven-wrapper.jar
+!**/src/main/**/target/
+!**/src/test/**/target/
+
+### STS ###
+.apt_generated
+.classpath
+.factorypath
+.project
+.settings
+.springBeans
+.sts4-cache
+
+### IntelliJ IDEA ###
+.idea
+*.iws
+*.iml
+*.ipr
+out/
+
+### NetBeans ###
+/nbproject/private/
+/nbbuild/
+/dist/
+/nbproject/spring-beans.xml
+
+### VS Code ###
+.vscode/
+
+### Operating System files ###
+Thumbs.db
+.DS_Store
+
+### Log files ###
+*.log
+

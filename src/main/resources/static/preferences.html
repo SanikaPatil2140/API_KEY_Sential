@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Notification Preferences | API Key Sentinel</title>
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body class="bg-dark text-light">
+
+    <!-- Top Navigation Bar -->
+    <nav class="navbar navbar-expand-lg navbar-dark border-bottom border-secondary" style="background-color: #131b2e;">
+        <div class="container-fluid px-4">
+            <a class="navbar-brand d-flex align-items-center fw-bold" href="/dashboard.html">
+                <i class="bi bi-shield-lock-fill text-primary me-2 fs-4"></i>
+                API Key Sentinel
+            </a>
+            <div class="d-flex align-items-center gap-3 ms-auto">
+                <a href="/notifications.html" class="btn btn-outline-secondary btn-sm">
+                    <i class="bi bi-arrow-left me-1"></i> Back to Notifications
+                </a>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Content Container -->
+    <div class="container py-5">
+        <div class="row justify-content-center">
+            <div class="col-12 col-lg-8">
+                <div class="card auth-card p-4 p-md-5">
+
+                    <div class="d-flex justify-content-between align-items-center mb-4">
+                        <div>
+                            <h3 class="fw-bold mb-1 text-white">Reminder Preferences</h3>
+                            <p class="text-secondary small mb-0">Select which automated alert milestones you want to receive via email</p>
+                        </div>
+                        <div class="text-end text-secondary small">
+                            Last Updated:<br>
+                            <span id="prefLastUpdated" class="text-light fw-semibold">--</span>
+                        </div>
+                    </div>
+
+                    <div id="prefAlert"></div>
+
+                    <form id="preferencesForm" onsubmit="handleSavePreferences(event)">
+                        
+                        <!-- Master Switch -->
+                        <div class="p-3 mb-4 rounded bg-dark border border-secondary d-flex align-items-center justify-content-between">
+                            <div>
+                                <span class="fw-bold text-white d-block">Enable Email Notifications</span>
+                                <span class="text-secondary small">Global toggle for all automated expiration reminder emails</span>
+                            </div>
+                            <div class="form-check form-switch fs-4 mb-0">
+                                <input class="form-check-input" type="checkbox" id="emailChannel" checked>
+                            </div>
+                        </div>
+
+                        <h5 class="fw-bold text-white mb-3">Milestone Reminder Schedule</h5>
+
+                        <div class="list-group list-group-flush border rounded border-secondary mb-4 overflow-hidden">
+                            
+                            <label class="list-group-item bg-dark text-light border-secondary d-flex justify-content-between align-items-center p-3">
+                                <div>
+                                    <span class="fw-semibold d-block text-white">30 Days Before Expiration</span>
+                                    <span class="text-secondary small">First early planning notice for renewals and budget approvals</span>
+                                </div>
+                                <div class="form-check form-switch fs-5 mb-0">
+                                    <input class="form-check-input" type="checkbox" id="notify30Days" checked>
+                                </div>
+                            </label>
+
+                            <label class="list-group-item bg-dark text-light border-secondary d-flex justify-content-between align-items-center p-3">
+                                <div>
+                                    <span class="fw-semibold d-block text-white">15 Days Before Expiration</span>
+                                    <span class="text-secondary small">Mid-month reminder to generate new provider credentials</span>
+                                </div>
+                                <div class="form-check form-switch fs-5 mb-0">
+                                    <input class="form-check-input" type="checkbox" id="notify15Days" checked>
+                                </div>
+                            </label>
+
+                            <label class="list-group-item bg-dark text-light border-secondary d-flex justify-content-between align-items-center p-3">
+                                <div>
+                                    <span class="fw-semibold d-block text-white">7 Days Before Expiration</span>
+                                    <span class="text-warning small fw-semibold">1-Week Warning: Begin key rotation across environments</span>
+                                </div>
+                                <div class="form-check form-switch fs-5 mb-0">
+                                    <input class="form-check-input" type="checkbox" id="notify7Days" checked>
+                                </div>
+                            </label>
+
+                            <label class="list-group-item bg-dark text-light border-secondary d-flex justify-content-between align-items-center p-3">
+                                <div>
+                                    <span class="fw-semibold d-block text-white">3 Days Before Expiration</span>
+                                    <span class="text-danger small fw-semibold">Critical Alert: Imminent deadline to prevent outage</span>
+                                </div>
+                                <div class="form-check form-switch fs-5 mb-0">
+                                    <input class="form-check-input" type="checkbox" id="notify3Days" checked>
+                                </div>
+                            </label>
+
+                            <label class="list-group-item bg-dark text-light border-secondary d-flex justify-content-between align-items-center p-3">
+                                <div>
+                                    <span class="fw-semibold d-block text-white">1 Day Before Expiration</span>
+                                    <span class="text-danger small fw-semibold">Final Urgent Alert: 24 hours remaining</span>
+                                </div>
+                                <div class="form-check form-switch fs-5 mb-0">
+                                    <input class="form-check-input" type="checkbox" id="notify1Day" checked>
+                                </div>
+                            </label>
+
+                            <label class="list-group-item bg-dark text-light border-secondary d-flex justify-content-between align-items-center p-3">
+                                <div>
+                                    <span class="fw-semibold d-block text-white">On the Expiration Date</span>
+                                    <span class="text-danger small fw-semibold">Immediate Notice: Key has expired today</span>
+                                </div>
+                                <div class="form-check form-switch fs-5 mb-0">
+                                    <input class="form-check-input" type="checkbox" id="notifyOnExpiry" checked>
+                                </div>
+                            </label>
+
+                        </div>
+
+                        <div class="d-flex justify-content-end gap-2">
+                            <a href="/notifications.html" class="btn btn-outline-secondary">Cancel</a>
+                            <button type="submit" id="savePrefBtn" class="btn btn-primary">
+                                <i class="bi bi-check-lg me-1"></i> Save Preferences
+                            </button>
+                        </div>
+                    </form>
+
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bootstrap 5 JS Bundle -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="/js/auth.js"></script>
+    <script src="/js/keys.js"></script>
+    <script src="/js/notifications.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', async () => {
+            await checkAuthAndInitNav();
+            loadPreferences();
+        });
+    </script>
+</body>
+</html>
+

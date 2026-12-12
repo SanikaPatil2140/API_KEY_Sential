@@ -1,0 +1,297 @@
+{
+  "info": {
+    "name": "API Key Sentinel API",
+    "description": "Comprehensive Postman collection for API Key Sentinel - Smart API Key Expiration & Notification Management System",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "1. Authentication",
+      "item": [
+        {
+          "name": "Register User",
+          "request": {
+            "method": "POST",
+            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"Jane Developer\",\n  \"username\": \"janedev\",\n  \"email\": \"jane@example.com\",\n  \"password\": \"SecretPass123!\",\n  \"role\": \"ROLE_USER\"\n}"
+            },
+            "url": {"raw": "{{baseUrl}}/api/auth/register", "host": ["{{baseUrl}}"], "path": ["api", "auth", "register"]}
+          }
+        },
+        {
+          "name": "Login User",
+          "request": {
+            "method": "POST",
+            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"usernameOrEmail\": \"janedev\",\n  \"password\": \"SecretPass123!\"\n}"
+            },
+            "url": {"raw": "{{baseUrl}}/api/auth/login", "host": ["{{baseUrl}}"], "path": ["api", "auth", "login"]}
+          }
+        },
+        {
+          "name": "Get Current User Profile",
+          "request": {
+            "method": "GET",
+            "url": {"raw": "{{baseUrl}}/api/auth/me", "host": ["{{baseUrl}}"], "path": ["api", "auth", "me"]}
+          }
+        },
+        {
+          "name": "Get CSRF Token",
+          "request": {
+            "method": "GET",
+            "url": {"raw": "{{baseUrl}}/api/auth/csrf", "host": ["{{baseUrl}}"], "path": ["api", "auth", "csrf"]}
+          }
+        },
+        {
+          "name": "Logout",
+          "request": {
+            "method": "POST",
+            "url": {"raw": "{{baseUrl}}/api/auth/logout", "host": ["{{baseUrl}}"], "path": ["api", "auth", "logout"]}
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Dashboard",
+      "item": [
+        {
+          "name": "Get Dashboard Summary",
+          "request": {
+            "method": "GET",
+            "url": {"raw": "{{baseUrl}}/api/dashboard", "host": ["{{baseUrl}}"], "path": ["api", "dashboard"]}
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. API Key Management",
+      "item": [
+        {
+          "name": "Create API Key",
+          "request": {
+            "method": "POST",
+            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"apiName\": \"Stripe Payments API\",\n  \"providerName\": \"Stripe\",\n  \"keyIdentifier\": \"rk_live_9182374619283019\",\n  \"environment\": \"PRODUCTION\",\n  \"creationDate\": \"2026-11-03\",\n  \"expirationDate\": \"2026-11-20\",\n  \"description\": \"Payment processing webhook and charges API\"\n}"
+            },
+            "url": {"raw": "{{baseUrl}}/api/keys", "host": ["{{baseUrl}}"], "path": ["api", "keys"]}
+          }
+        },
+        {
+          "name": "Get All Keys (with Search & Filters)",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/keys?query=Stripe&environment=PRODUCTION&sortBy=expirationDate&sortDir=asc",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "keys"],
+              "query": [
+                {"key": "query", "value": "Stripe"},
+                {"key": "environment", "value": "PRODUCTION"},
+                {"key": "sortBy", "value": "expirationDate"},
+                {"key": "sortDir", "value": "asc"}
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Key By ID",
+          "request": {
+            "method": "GET",
+            "url": {"raw": "{{baseUrl}}/api/keys/1", "host": ["{{baseUrl}}"], "path": ["api", "keys", "1"]}
+          }
+        },
+        {
+          "name": "Update Key",
+          "request": {
+            "method": "PUT",
+            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"apiName\": \"Stripe Payments Production v2\",\n  \"providerName\": \"Stripe\",\n  \"keyIdentifier\": \"rk_live_9182374619283019\",\n  \"environment\": \"PRODUCTION\",\n  \"creationDate\": \"2026-11-03\",\n  \"expirationDate\": \"2026-12-01\",\n  \"description\": \"Updated subscription charge secret\"\n}"
+            },
+            "url": {"raw": "{{baseUrl}}/api/keys/1", "host": ["{{baseUrl}}"], "path": ["api", "keys", "1"]}
+          }
+        },
+        {
+          "name": "Delete Key",
+          "request": {
+            "method": "DELETE",
+            "url": {"raw": "{{baseUrl}}/api/keys/1", "host": ["{{baseUrl}}"], "path": ["api", "keys", "1"]}
+          }
+        },
+        {
+          "name": "Get Expiring Keys",
+          "request": {
+            "method": "GET",
+            "url": {"raw": "{{baseUrl}}/api/keys/expiring?days=30", "host": ["{{baseUrl}}"], "path": ["api", "keys", "expiring"], "query": [{"key": "days", "value": "30"}]}
+          }
+        },
+        {
+          "name": "Get Expired Keys",
+          "request": {
+            "method": "GET",
+            "url": {"raw": "{{baseUrl}}/api/keys/expired", "host": ["{{baseUrl}}"], "path": ["api", "keys", "expired"]}
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Renewal & History",
+      "item": [
+        {
+          "name": "Renew API Key",
+          "request": {
+            "method": "POST",
+            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"newExpirationDate\": \"2027-11-03\",\n  \"newKeyIdentifier\": \"rk_live_rotated_key_9999\",\n  \"notes\": \"Extended annual license for 2027\"\n}"
+            },
+            "url": {"raw": "{{baseUrl}}/api/keys/1/renew", "host": ["{{baseUrl}}"], "path": ["api", "keys", "1", "renew"]}
+          }
+        },
+        {
+          "name": "Get Key Renewal History",
+          "request": {
+            "method": "GET",
+            "url": {"raw": "{{baseUrl}}/api/keys/1/renewals", "host": ["{{baseUrl}}"], "path": ["api", "keys", "1", "renewals"]}
+          }
+        },
+        {
+          "name": "Get All User Renewals",
+          "request": {
+            "method": "GET",
+            "url": {"raw": "{{baseUrl}}/api/keys/renewals/all", "host": ["{{baseUrl}}"], "path": ["api", "keys", "renewals", "all"]}
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. Scheduler & Expiration Engine",
+      "item": [
+        {
+          "name": "Trigger Manual Expiration Scan",
+          "request": {
+            "method": "POST",
+            "url": {"raw": "{{baseUrl}}/api/scheduler/run-check", "host": ["{{baseUrl}}"], "path": ["api", "scheduler", "run-check"]}
+          }
+        },
+        {
+          "name": "Get Scheduler Status",
+          "request": {
+            "method": "GET",
+            "url": {"raw": "{{baseUrl}}/api/scheduler/status", "host": ["{{baseUrl}}"], "path": ["api", "scheduler", "status"]}
+          }
+        }
+      ]
+    },
+    {
+      "name": "6. Notifications & Preferences",
+      "item": [
+        {
+          "name": "Get Notification History",
+          "request": {
+            "method": "GET",
+            "url": {"raw": "{{baseUrl}}/api/notifications", "host": ["{{baseUrl}}"], "path": ["api", "notifications"]}
+          }
+        },
+        {
+          "name": "Get Notification Preferences",
+          "request": {
+            "method": "GET",
+            "url": {"raw": "{{baseUrl}}/api/notifications/preferences", "host": ["{{baseUrl}}"], "path": ["api", "notifications", "preferences"]}
+          }
+        },
+        {
+          "name": "Update Notification Preferences",
+          "request": {
+            "method": "PUT",
+            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"notify30Days\": false,\n  \"notify15Days\": true,\n  \"notify7Days\": true,\n  \"notify3Days\": true,\n  \"notify1Day\": true,\n  \"notifyOnExpiry\": true,\n  \"emailChannel\": true\n}"
+            },
+            "url": {"raw": "{{baseUrl}}/api/notifications/preferences", "host": ["{{baseUrl}}"], "path": ["api", "notifications", "preferences"]}
+          }
+        },
+        {
+          "name": "Send Test Alert Email",
+          "request": {
+            "method": "POST",
+            "url": {"raw": "{{baseUrl}}/api/notifications/test-email", "host": ["{{baseUrl}}"], "path": ["api", "notifications", "test-email"]}
+          }
+        }
+      ]
+    },
+    {
+      "name": "7. Organizations",
+      "item": [
+        {
+          "name": "Create Organization",
+          "request": {
+            "method": "POST",
+            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Acme Cloud Engineering\",\n  \"description\": \"Shared backend cloud services and gateway keys\"\n}"
+            },
+            "url": {"raw": "{{baseUrl}}/api/organizations", "host": ["{{baseUrl}}"], "path": ["api", "organizations"]}
+          }
+        },
+        {
+          "name": "Get User Organizations",
+          "request": {
+            "method": "GET",
+            "url": {"raw": "{{baseUrl}}/api/organizations", "host": ["{{baseUrl}}"], "path": ["api", "organizations"]}
+          }
+        },
+        {
+          "name": "Get Organization Dashboard",
+          "request": {
+            "method": "GET",
+            "url": {"raw": "{{baseUrl}}/api/organizations/1/dashboard", "host": ["{{baseUrl}}"], "path": ["api", "organizations", "1", "dashboard"]}
+          }
+        },
+        {
+          "name": "Add Organization Member",
+          "request": {
+            "method": "POST",
+            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"usernameOrEmail\": \"collin_dev\",\n  \"role\": \"MEMBER\"\n}"
+            },
+            "url": {"raw": "{{baseUrl}}/api/organizations/1/members", "host": ["{{baseUrl}}"], "path": ["api", "organizations", "1", "members"]}
+          }
+        },
+        {
+          "name": "Get Organization Keys",
+          "request": {
+            "method": "GET",
+            "url": {"raw": "{{baseUrl}}/api/organizations/1/keys", "host": ["{{baseUrl}}"], "path": ["api", "organizations", "1", "keys"]}
+          }
+        },
+        {
+          "name": "Remove Organization Member",
+          "request": {
+            "method": "DELETE",
+            "url": {"raw": "{{baseUrl}}/api/organizations/1/members/2", "host": ["{{baseUrl}}"], "path": ["api", "organizations", "1", "members", "2"]}
+          }
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080"
+    }
+  ]
+}
+

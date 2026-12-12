@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Organizations | API Key Sentinel</title>
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body class="bg-dark text-light">
+
+    <!-- Top Navigation Bar -->
+    <nav class="navbar navbar-expand-lg navbar-dark border-bottom border-secondary" style="background-color: #131b2e;">
+        <div class="container-fluid px-4">
+            <a class="navbar-brand d-flex align-items-center fw-bold" href="/dashboard.html">
+                <i class="bi bi-shield-lock-fill text-primary me-2 fs-4"></i>
+                API Key Sentinel
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#topNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="topNav">
+                <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+                    <li class="nav-item">
+                        <a class="nav-link" href="/dashboard.html"><i class="bi bi-speedometer2 me-1"></i> Dashboard</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="/keys.html"><i class="bi bi-key-fill me-1"></i> API Keys</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="/notifications.html"><i class="bi bi-bell-fill me-1"></i> Notifications</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link active fw-semibold" href="/organizations.html"><i class="bi bi-building me-1"></i> Organizations</a>
+                    </li>
+                </ul>
+                <div class="d-flex align-items-center gap-3">
+                    <a href="/profile.html" class="text-decoration-none text-light d-flex align-items-center">
+                        <i class="bi bi-person-circle fs-5 me-2 text-primary"></i>
+                        <span id="navUsername">User</span>
+                    </a>
+                    <button onclick="handleLogout()" class="btn btn-outline-danger btn-sm">
+                        <i class="bi bi-box-arrow-right me-1"></i> Sign Out
+                    </button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content Container -->
+    <div class="container-fluid px-4 py-4">
+
+        <!-- Page Header -->
+        <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
+            <div>
+                <h3 class="fw-bold mb-1">Organization Management</h3>
+                <p class="text-secondary small mb-0">Collaborate with team members, assign keys, and monitor enterprise expiration deadlines</p>
+            </div>
+            <div>
+                <button class="btn btn-primary d-flex align-items-center" data-bs-toggle="modal" data-bs-target="#createOrgModal">
+                    <i class="bi bi-plus-lg me-1"></i> Create Organization
+                </button>
+            </div>
+        </div>
+
+        <div class="row g-4">
+            
+            <!-- Left Column: Organizations List -->
+            <div class="col-12 col-lg-4 col-xl-3">
+                <div class="card auth-card p-3 mb-3">
+                    <h6 class="fw-bold text-uppercase small text-secondary mb-3">My Organizations</h6>
+                    <div id="orgListContainer" class="list-group list-group-flush rounded border border-secondary overflow-hidden">
+                        <!-- Populated via JS -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Column: Selected Org Dashboard -->
+            <div class="col-12 col-lg-8 col-xl-9">
+                
+                <!-- Empty State (No Organizations) -->
+                <div id="noOrgsCard" class="card auth-card p-5 text-center d-none">
+                    <div class="py-4">
+                        <i class="bi bi-building display-3 text-secondary mb-3"></i>
+                        <h4 class="fw-bold">No Organizations Joined</h4>
+                        <p class="text-secondary mb-4">You are not currently part of any team organization. Create your first organization to collaborate with your team.</p>
+                        <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#createOrgModal">
+                            <i class="bi bi-plus-lg me-1"></i> Create New Organization
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Dashboard Section -->
+                <div id="orgDashboardSection">
+                    
+                    <div id="orgLoadingSpinner" class="card auth-card p-5 text-center d-none">
+                        <div class="spinner-border text-primary me-2"></div> Loading organization data...
+                    </div>
+
+                    <div id="orgContentArea">
+                        
+                        <!-- Org Header Card -->
+                        <div class="card auth-card p-4 mb-4">
+                            <div class="d-flex flex-wrap justify-content-between align-items-start gap-3">
+                                <div>
+                                    <h3 class="fw-bold text-white mb-1" id="orgTitle">Loading...</h3>
+                                    <p class="text-secondary small mb-0" id="orgDescription">--</p>
+                                </div>
+                                <div class="d-flex gap-2 align-items-center">
+                                    <span id="orgUserRoleBadge" class="badge bg-primary fs-6 px-3 py-2">MEMBER</span>
+                                    <button id="openAddMemberModalBtn" class="btn btn-outline-primary btn-sm" data-bs-toggle="modal" data-bs-target="#addMemberModal">
+                                        <i class="bi bi-person-plus-fill me-1"></i> Add Member
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 5 Org Metric Summary Cards -->
+                        <div class="row g-3 mb-4">
+                            <div class="col-6 col-md">
+                                <div class="card auth-card p-3 border-start border-primary border-4">
+                                    <span class="text-secondary small">Total Keys</span>
+                                    <h4 class="fw-bold text-white mb-0" id="orgStatTotalKeys">0</h4>
+                                </div>
+                            </div>
+                            <div class="col-6 col-md">
+                                <div class="card auth-card p-3 border-start border-success border-4">
+                                    <span class="text-secondary small">Active</span>
+                                    <h4 class="fw-bold text-success mb-0" id="orgStatActiveKeys">0</h4>
+                                </div>
+                            </div>
+                            <div class="col-6 col-md">
+                                <div class="card auth-card p-3 border-start border-info border-4">
+                                    <span class="text-secondary small">Expiring Soon</span>
+                                    <h4 class="fw-bold text-info mb-0" id="orgStatExpiringKeys">0</h4>
+                                </div>
+                            </div>
+                            <div class="col-6 col-md">
+                                <div class="card auth-card p-3 border-start border-danger border-4">
+                                    <span class="text-secondary small">Critical</span>
+                                    <h4 class="fw-bold text-danger mb-0" id="orgStatCriticalKeys">0</h4>
+                                </div>
+                            </div>
+                            <div class="col-12 col-md">
+                                <div class="card auth-card p-3 border-start border-secondary border-4">
+                                    <span class="text-secondary small">Expired</span>
+                                    <h4 class="fw-bold text-secondary mb-0" id="orgStatExpiredKeys">0</h4>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Organization API Keys Section -->
+                        <div class="card auth-card p-4 mb-4">
+                            <div class="d-flex justify-content-between align-items-center mb-3">
+                                <h5 class="fw-bold text-white mb-0">Organization API Keys</h5>
+                                <a href="/add-key.html" class="btn btn-sm btn-outline-primary">
+                                    <i class="bi bi-plus me-1"></i> Add Key
+                                </a>
+                            </div>
+                            <div class="table-responsive">
+                                <table class="table table-dark table-hover mb-0">
+                                    <thead class="table-secondary text-uppercase small text-secondary">
+                                        <tr>
+                                            <th>API Name</th>
+                                            <th>Provider</th>
+                                            <th>Masked Identifier</th>
+                                            <th>Environment</th>
+                                            <th>Expiration Date</th>
+                                            <th>Status</th>
+                                            <th class="text-end">Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="orgKeysTableBody">
+                                        <!-- Populated via JS -->
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <!-- Organization Members Section -->
+                        <div class="card auth-card p-4">
+                            <div class="d-flex justify-content-between align-items-center mb-3">
+                                <h5 class="fw-bold text-white mb-0">Team Members</h5>
+                                <span class="text-secondary small">Admins can invite and remove members</span>
+                            </div>
+                            <div class="table-responsive">
+                                <table class="table table-dark table-hover mb-0">
+                                    <thead class="table-secondary text-uppercase small text-secondary">
+                                        <tr>
+                                            <th>Member Name</th>
+                                            <th>Email</th>
+                                            <th>Role</th>
+                                            <th>Status</th>
+                                            <th class="text-end">Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="orgMembersTableBody">
+                                        <!-- Populated via JS -->
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+    <!-- Create Organization Modal -->
+    <div class="modal fade" id="createOrgModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content bg-dark border-secondary text-light">
+                <div class="modal-header border-secondary">
+                    <h5 class="modal-title fw-bold text-white">Create New Organization</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <form onsubmit="handleCreateOrganization(event)">
+                    <div class="modal-body">
+                        <div class="mb-3">
+                            <label for="newOrgName" class="form-label text-secondary small fw-semibold">Organization Name *</label>
+                            <input type="text" class="form-control" id="newOrgName" placeholder="e.g. Acme Engineering Team" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="newOrgDescription" class="form-label text-secondary small fw-semibold">Description</label>
+                            <textarea class="form-control" id="newOrgDescription" rows="3" placeholder="Brief description of this team/organization..."></textarea>
+                        </div>
+                    </div>
+                    <div class="modal-footer border-secondary">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" id="createOrgBtn" class="btn btn-primary">Create Organization</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add Member Modal -->
+    <div class="modal fade" id="addMemberModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content bg-dark border-secondary text-light">
+                <div class="modal-header border-secondary">
+                    <h5 class="modal-title fw-bold text-white">Add Team Member</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <form onsubmit="handleAddMember(event)">
+                    <div class="modal-body">
+                        <div class="mb-3">
+                            <label for="memberIdentifier" class="form-label text-secondary small fw-semibold">User Email or Username *</label>
+                            <input type="text" class="form-control" id="memberIdentifier" placeholder="e.g. collin@example.com or collin_dev" required>
+                            <div class="form-text text-secondary small">User must already have an account registered on API Key Sentinel.</div>
+                        </div>
+                        <div class="mb-3">
+                            <label for="memberRole" class="form-label text-secondary small fw-semibold">Role *</label>
+                            <select class="form-select" id="memberRole" required>
+                                <option value="MEMBER" selected>Member (View, add, and monitor keys)</option>
+                                <option value="ADMIN">Admin (Full access + invite/remove team members)</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="modal-footer border-secondary">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" id="submitAddMemberBtn" class="btn btn-primary">Add Member</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Renewal Modal -->
+    <div class="modal fade" id="renewalModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content bg-dark border-secondary text-light">
+                <div class="modal-header border-secondary">
+                    <h5 class="modal-title fw-bold text-success">
+                        <i class="bi bi-arrow-repeat me-2"></i> Renew API Key
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <form id="renewalForm" onsubmit="handleRenewalSubmit(event)">
+                    <div class="modal-body">
+                        <input type="hidden" id="renewalKeyId">
+                        
+                        <div class="mb-3">
+                            <span class="text-secondary small d-block">Target Key:</span>
+                            <span class="fw-bold text-white fs-5" id="renewalKeyName">--</span>
+                        </div>
+
+                        <div class="p-3 mb-3 rounded bg-dark border border-secondary d-flex justify-content-between align-items-center">
+                            <span class="text-secondary small">Previous Expiration:</span>
+                            <span class="font-monospace text-danger fw-semibold" id="renewalPreviousExpiry">--</span>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="renewalNewExpirationDate" class="form-label text-secondary small fw-semibold">New Expiration Date *</label>
+                            <input type="date" class="form-control" id="renewalNewExpirationDate" required>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="renewalNewKeyIdentifier" class="form-label text-secondary small fw-semibold">Rotate Key Secret / Masked Identifier (Optional)</label>
+                            <input type="text" class="form-control font-monospace" id="renewalNewKeyIdentifier" placeholder="Leave empty to keep existing masked identifier">
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="renewalNotes" class="form-label text-secondary small fw-semibold">Renewal Notes (Optional)</label>
+                            <input type="text" class="form-control" id="renewalNotes">
+                        </div>
+                    </div>
+                    <div class="modal-footer border-secondary">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" id="submitRenewalBtn" class="btn btn-success">Confirm Renewal</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bootstrap 5 JS Bundle -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="/js/auth.js"></script>
+    <script src="/js/keys.js"></script>
+    <script src="/js/renewals.js"></script>
+    <script src="/js/organizations.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', async () => {
+            await checkAuthAndInitNav();
+            loadOrganizations();
+        });
+    </script>
+</body>
+</html>
+
